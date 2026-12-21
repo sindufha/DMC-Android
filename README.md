@@ -1,6 +1,6 @@
 # DmC: Devil May Cry — Android Native Port (Static Recompilation)
 
-> **v0.7.12** · `arm64-v8a` · Vulkan · [Supported game build](#supported-game-build): PC, 27 Feb 2013
+> **v0.7.13** · `arm64-v8a` · Vulkan · [Supported game build](#supported-game-build): PC, 27 Feb 2013
 
 An unofficial, fan-made project that runs the **PC (Win32) version of DmC: Devil May Cry** natively on Android phones.
 The original x86-32 game code is **statically recompiled** ahead of time into C and compiled for ARM64; there is
@@ -68,18 +68,19 @@ Playable well into the campaign (verified through **Mission 8**) on the test dev
 - **Compact portrait launcher** with an always-visible START button
   - Pick your game folder, with integrity checks of the game executable and middleware DLLs
   - DLC detection badges
-  - **Save Data Export & Import** — export saves to a PC-compatible `.zip` backup or import `.zip` / raw PC Steam save files directly from storage without root (automatically backs up existing saves before replacing)
+  - **Save Data Export & Import** — export saves to a PC-compatible `.zip` backup or import `.zip` / raw PC Steam save files from any Steam account directly from storage without root (automatically backs up existing saves before replacing)
   - Graphics presets (**Ultra Performance 540p** / Performance 720p / Balanced 900p / High 1080p render, hardware-upscaled to the panel) plus an optional **Performance Boost** checkbox (disables dynamic shadows, heavy post-FX & APEX cloth on any preset for higher FPS and cooler thermals)
-  - Frame-rate cap (60 / 30 / uncapped), camera swipe sensitivity slider (`0.3x–3.0x`), optional **Hide Unacquired Weapon Buttons** (stage-aware), and option to skip intro movies
+  - **Language selector** (all 9 built-in languages: English, Spanish, French, German, Italian, Dutch, Polish, Portuguese (Brazil), Russian), frame-rate cap (60 / 30 / uncapped), camera swipe sensitivity slider (`0.3x–3.0x`), **Classic Xbox Fight Controls** toggle, optional **Hide Unacquired Weapon Buttons** (stage-aware), and option to skip intro movies
   - Device info card; game logo is read from your own copy of the game
 - **Landscape gameplay** with an immersive full-screen view, Android Game Mode support, and a live FPS counter.
 - **Context-aware touch controls & On-Screen HUD Editor**
-  - *Combat layout* — virtual stick, velocity-based camera swipe, Angel/Demon wings (one-tap Angel Lift / Demon Pull),
+  - *Native Combat layout* — virtual stick, velocity-based camera swipe, Angel/Demon wings (one-tap Angel Lift / Demon Pull),
     sword, guns, dodge, heavy, jump, one-tap Angel/Demon attacks & weapon switching (including Mission 8+ weapons such as Eryx), Devil Trigger, top-center Pause & Menu (`☰`), and optional stage-aware hiding of unacquired weapon buttons.
+  - *Classic Xbox Combat layout* — optional toggle in both the launcher and the in-game pause menu for a full Xbox-style touch layout (Left Stick, D-Pad, colored `A/B/X/Y`, `LT/RT`, `LB/RB`, `L3/R3`, 1-tap `DT`, `START`, `BACK`) with independent on-screen layout customization.
   - *Menu layout* — D-pad, A/B/X/Y buttons matching the on-screen prompts, LB/RB/LT/RT, Start/Back.
   - A mode chip lets you switch layouts manually at any time.
-  - **Native `GAME PAUSED` overlay & HUD Editor** — cleanly freezes the engine (clocks, worker threads, Bink pacing, and click-free AAudio fade) and lets you drag-reposition, resize, adjust opacity, and reset individual on-screen touch controls live.
-- **Physical controllers** — Bluetooth/USB gamepads work through XInput; the touch HUD hides automatically.
+  - **Native `GAME PAUSED` overlay & HUD Editor** — cleanly freezes the engine (clocks, worker threads, Bink pacing, and click-free AAudio fade) and lets you switch between Native and Classic Xbox fight controls and drag-reposition, resize, adjust opacity, and reset individual on-screen touch controls live.
+- **Physical controllers** — Bluetooth/USB gamepads (Xbox, DualSense/DualShock, GameSir, 8BitDo, Switch Pro, and generic HID controllers) hot-plug and work through XInput; the touch HUD hides automatically.
 - **Offline Steam stub** — a clean-room replacement for the Steam API (saves, stats, offline leaderboard submission on Mission Complete, and 6-DLC detection).
 - Saves, configs, custom drivers, shader caches and logs are stored in the app's private storage, never in the game folder.
 

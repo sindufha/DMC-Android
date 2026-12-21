@@ -67,6 +67,7 @@ static uint32_t g_steam_mm_va       = 0u;
 static uint32_t g_steam_gs_va       = 0u;
 static uint32_t g_steam_gs_stats_va = 0u;
 static uint32_t g_str_english_va    = 0u;
+static char     g_steam_lang[32]    = "english";
 static uint32_t g_str_dante_va      = 0u;
 static uint32_t g_str_us_va         = 0u;
 static uint32_t g_str_empty_va      = 0u;
@@ -277,6 +278,17 @@ static void st_t4_sret_zero64(CPU *c) {
 }
 
 /* ---- ISteamApps ---- */
+void dmc_steam_set_language(const char *steam_lang) {
+    if (!steam_lang || !steam_lang[0]) {
+        snprintf(g_steam_lang, sizeof(g_steam_lang), "english");
+    } else {
+        snprintf(g_steam_lang, sizeof(g_steam_lang), "%.31s", steam_lang);
+    }
+    if (g_str_english_va) {
+        snprintf((char *)guest_ptr(g_str_english_va), 32u, "%s", g_steam_lang);
+    }
+}
+
 static void apps_GetLang(CPU *c) { hle_ret_thiscall(c, 0, g_str_english_va); }
 static void apps_BIsSubscribedApp(CPU *c) {
     uint32_t id = hle_arg(c, 1);
@@ -299,8 +311,25 @@ static void apps_BIsDlcInstalled(CPU *c) {
 /* ---- ISteamUser ---- */
 static void user_GetSteamID(CPU *c) {
     /* MSVC x86 __thiscall returning 8-byte CSteamID struct uses hidden ptr in arg1! */
+    uint32_t ret_va = rd32(c->esp);
     uint32_t out = hle_arg(c, 1);
-    if (out) wr64(out, 0x0110000100001234ULL);
+    if (out) {
+        if (ret_va == 0x00E96F44u && steam_valid_guest_ptr(c->edi)) {
+            /* Save-load validation (0x00E96EA0) embeds the creator's 64-bit CSteamID at
+             * decrypted header +0x1C/+0x20 and rejects any mismatch as "Corrupt Data".
+             * Echo the decrypted header's SteamID here so imported PC Steam / shared saves
+             * load cleanly, while still enforcing decryption, size, and the full 20-byte
+             * SHA-1 payload check at 0x00E96F6A..0x00E96F92. */
+            uint64_t hdr_id = rd64(c->edi + 0x1Cu);
+            if (hdr_id != 0x0110000100001234ULL) {
+                dmc_hle_log("STEAM", "Save decrypt: accepting imported SteamID 0x%016llX (SHA-1 still verified)",
+                            (unsigned long long)hdr_id);
+            }
+            wr64(out, hdr_id);
+        } else {
+            wr64(out, 0x0110000100001234ULL);
+        }
+    }
     hle_ret_thiscall(c, 1, out);
 }
 
@@ -601,7 +630,7 @@ static uint32_t build_steam_proxy(const dmc_hle_fn_t *fns, uint32_t n) {
 static void init_steam_proxies(void) {
     if (g_steam_apps_va) return;
     detect_dlc_folders();
-    g_str_english_va = dmc_com_alloc(16u, 4u); strcpy((char *)guest_ptr(g_str_english_va), "english");
+    g_str_english_va = dmc_com_alloc(32u, 4u); snprintf((char *)guest_ptr(g_str_english_va), 32u, "%s", g_steam_lang);
     g_str_dante_va   = dmc_com_alloc(16u, 4u); strcpy((char *)guest_ptr(g_str_dante_va),   "Dante");
     g_str_us_va      = dmc_com_alloc(8u,  4u); strcpy((char *)guest_ptr(g_str_us_va),      "US");
     g_str_empty_va   = dmc_com_alloc(8u,  4u); ((char *)guest_ptr(g_str_empty_va))[0] = '\0';

@@ -10,6 +10,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.hardware.input.InputManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -71,6 +72,7 @@ public class LauncherActivity extends Activity
     private static final String KEY_TOGGLE_ST  = "toggle_stances";
     private static final String KEY_CAM_SENS   = "camera_sens_x10";   /* 3..30 = 0.3x..3.0x */
     private static final String KEY_VK_DRIVER  = "vulkan_driver_id";
+    private static final String KEY_LANGUAGE   = "game_language";
     private static final int    CAM_SENS_MIN_X10 = 3;
     private static final int    CAM_SENS_DEF_X10 = 10;
 
@@ -90,10 +92,42 @@ public class LauncherActivity extends Activity
             ConfigGenerator.PRESET_HIGH_1080P
     };
     private static final int[] FPS_CAP_VALUES = new int[] { 60, 30, 0 };
+    private static final String[] LANGUAGE_CODES = new String[] {
+            "INT", "ESN", "FRA", "DEU", "ITA", "DUT", "POL", "PTB", "RUS"
+    };
+    private static final String[] LANGUAGE_LABELS = new String[] {
+            "English (Default)",
+            "Español (Spanish)",
+            "Français (French)",
+            "Deutsch (German)",
+            "Italiano (Italian)",
+            "Nederlands (Dutch)",
+            "Polski (Polish)",
+            "Português (Brasil)",
+            "Русский (Russian)"
+    };
 
     private final NativeEngineBridge engineBridge = new NativeEngineBridge();
     private final GamepadInputMapper gamepadMapper = new GamepadInputMapper();
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
+    private InputManager inputManager;
+    private final InputManager.InputDeviceListener inputDeviceListener =
+            new InputManager.InputDeviceListener() {
+                @Override
+                public void onInputDeviceAdded(int deviceId) {
+                    refreshPhysicalGamepadState();
+                }
+
+                @Override
+                public void onInputDeviceRemoved(int deviceId) {
+                    refreshPhysicalGamepadState();
+                }
+
+                @Override
+                public void onInputDeviceChanged(int deviceId) {
+                    refreshPhysicalGamepadState();
+                }
+            };
 
     private SurfaceView vulkanSurfaceView;
     private SplashSurfaceView splashSurfaceView;
@@ -148,6 +182,7 @@ public class LauncherActivity extends Activity
     private TextView txtViewportInfo;
     private Spinner spnGraphicsPreset;
     private Spinner spnFpsCap;
+    private Spinner spnGameLanguage;
     private CheckBox chkPerfBoost;
     private TextView txtPerfBoostHint;
     private Spinner spnVulkanDriver;
@@ -159,6 +194,7 @@ public class LauncherActivity extends Activity
     private TextView txtSaveStatus;
     private TextView chipVulkan;
     private CheckBox chkSkipMovies;
+    private CheckBox chkClassicXboxControls;
     private CheckBox chkToggleStances;
     private CheckBox chkHideUnacquired;
     private SeekBar seekCameraSens;
@@ -207,6 +243,10 @@ public class LauncherActivity extends Activity
 
         engineBridge.setCallbacks(this);
         gamepadMapper.setListener(this);
+        inputManager = (InputManager) getSystemService(INPUT_SERVICE);
+        if (inputManager != null) {
+            inputManager.registerInputDeviceListener(inputDeviceListener, fpsHandler);
+        }
 
         initViews();
         initLandscapeMetrics();
@@ -248,6 +288,9 @@ public class LauncherActivity extends Activity
 
     @Override
     protected void onDestroy() {
+        if (inputManager != null) {
+            inputManager.unregisterInputDeviceListener(inputDeviceListener);
+        }
         stopFpsOverlay(true);
         if (pauseMenuController != null) {
             pauseMenuController.release();
@@ -338,6 +381,7 @@ public class LauncherActivity extends Activity
         txtViewportInfo     = findViewById(R.id.txtViewportInfo);
         spnGraphicsPreset   = findViewById(R.id.spnGraphicsPreset);
         spnFpsCap           = findViewById(R.id.spnFpsCap);
+        spnGameLanguage     = findViewById(R.id.spnGameLanguage);
         chkPerfBoost        = findViewById(R.id.chkPerfBoost);
         txtPerfBoostHint    = findViewById(R.id.txtPerfBoostHint);
         spnVulkanDriver     = findViewById(R.id.spnVulkanDriver);
@@ -349,6 +393,20 @@ public class LauncherActivity extends Activity
         txtSaveStatus       = findViewById(R.id.txtSaveStatus);
         chipVulkan          = findViewById(R.id.chipVulkan);
         chkSkipMovies       = findViewById(R.id.chkSkipMovies);
+        chkClassicXboxControls = findViewById(R.id.chkClassicXboxControls);
+        chkClassicXboxControls.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (suppressControlsUiEvents || suppressGraphicsUiEvents) return;
+            if (hudLayoutConfig != null) {
+                hudLayoutConfig.classicXboxCombat = isChecked;
+                hudLayoutConfig.save(this);
+            }
+            touchGamepadOverlay.setClassicXboxCombat(isChecked);
+            if (pauseMenuController != null && hudLayoutConfig != null) {
+                pauseMenuController.setHudLayoutConfig(hudLayoutConfig);
+            }
+            updateClassicXboxControlHints();
+            updateGamepadStatusLabel();
+        });
         chkToggleStances    = findViewById(R.id.chkToggleStances);
         chkToggleStances.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (suppressControlsUiEvents || suppressGraphicsUiEvents) return;
@@ -448,6 +506,25 @@ public class LauncherActivity extends Activity
         fpsAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spnFpsCap.setAdapter(fpsAdapter);
 
+        if (spnGameLanguage != null) {
+            ArrayAdapter<String> langAdapter = new ArrayAdapter<>(
+                    this,
+                    R.layout.item_spinner_compact,
+                    LANGUAGE_LABELS);
+            langAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spnGameLanguage.setAdapter(langAdapter);
+            spnGameLanguage.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    if (!suppressGraphicsUiEvents && !suppressControlsUiEvents) {
+                        savePreferences();
+                    }
+                }
+                @Override
+                public void onNothingSelected(AdapterView<?> parent) {}
+            });
+        }
+
         spnVulkanDriver.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
@@ -485,10 +562,14 @@ public class LauncherActivity extends Activity
     private void initCustomPauseAndHudConfig() {
         hudLayoutConfig = HudLayoutConfig.load(this);
         suppressControlsUiEvents = true;
+        if (chkClassicXboxControls != null) {
+            chkClassicXboxControls.setChecked(hudLayoutConfig.classicXboxCombat);
+        }
         if (chkHideUnacquired != null) {
             chkHideUnacquired.setChecked(hudLayoutConfig.hideUnacquiredWeapons);
         }
         suppressControlsUiEvents = false;
+        updateClassicXboxControlHints();
         touchGamepadOverlay.setHudLayoutConfig(hudLayoutConfig);
         touchGamepadOverlay.setManualModeOverride(hudLayoutConfig.hudModeOverride);
 
@@ -581,10 +662,15 @@ public class LauncherActivity extends Activity
                         if (config != null) {
                             hudLayoutConfig = config;
                             suppressControlsUiEvents = true;
+                            if (chkClassicXboxControls != null) {
+                                chkClassicXboxControls.setChecked(config.classicXboxCombat);
+                            }
                             if (chkHideUnacquired != null) {
                                 chkHideUnacquired.setChecked(config.hideUnacquiredWeapons);
                             }
                             suppressControlsUiEvents = false;
+                            updateClassicXboxControlHints();
+                            updateGamepadStatusLabel();
                         }
                         updateTouchOverlayVisibility();
                         if (gameplayActive && pauseMenuController != null && !pauseMenuController.isInEditMode()) {
@@ -707,10 +793,35 @@ public class LauncherActivity extends Activity
                 soc, ramGb, abi, panelWidth, panelHeight));
     }
 
+    private void refreshPhysicalGamepadState() {
+        gamepadMapper.detectConnectedGamepads();
+        updateGamepadStatusLabel();
+        if (gameplayActive) {
+            updateTouchOverlayVisibility();
+        }
+    }
+
+    private void updateClassicXboxControlHints() {
+        boolean xbox = (hudLayoutConfig != null && hudLayoutConfig.classicXboxCombat);
+        float alpha = xbox ? 0.55f : 1.0f;
+        if (chkToggleStances != null) chkToggleStances.setAlpha(alpha);
+        if (chkHideUnacquired != null) chkHideUnacquired.setAlpha(alpha);
+    }
+
     private void updateGamepadStatusLabel() {
         if (txtGamepadStatus == null) return;
         boolean physical = gamepadMapper.isPhysicalConnected();
-        txtGamepadStatus.setText(physical ? R.string.gamepad_physical : R.string.gamepad_touch);
+        if (physical) {
+            String devName = gamepadMapper.getConnectedDeviceName();
+            if (devName != null && !devName.isEmpty()) {
+                txtGamepadStatus.setText("🎮 Controller connected (" + devName + ") — touch HUD hidden in game.");
+            } else {
+                txtGamepadStatus.setText(R.string.gamepad_physical);
+            }
+        } else {
+            boolean xbox = (hudLayoutConfig != null && hudLayoutConfig.classicXboxCombat);
+            txtGamepadStatus.setText(xbox ? R.string.gamepad_touch_xbox : R.string.gamepad_touch);
+        }
         txtGamepadStatus.setTextColor(getColor(physical ? R.color.status_ok : R.color.text_secondary));
     }
 
@@ -761,6 +872,21 @@ public class LauncherActivity extends Activity
         return 1; /* ConfigGenerator.PRESET_PERFORMANCE_720P */
     }
 
+    private String selectedLanguageCode() {
+        if (spnGameLanguage == null) return "INT";
+        int pos = spnGameLanguage.getSelectedItemPosition();
+        if (pos < 0 || pos >= LANGUAGE_CODES.length) return "INT";
+        return LANGUAGE_CODES[pos];
+    }
+
+    private int spinnerPositionForLanguage(String code) {
+        String norm = ConfigGenerator.normalizeLanguageCode(code);
+        for (int i = 0; i < LANGUAGE_CODES.length; ++i) {
+            if (LANGUAGE_CODES[i].equals(norm)) return i;
+        }
+        return 0; /* English ("INT") */
+    }
+
     private boolean isPerformanceBoostEffective(int preset) {
         return preset == ConfigGenerator.PRESET_ULTRA_PERFORMANCE_540P || savedPerfBoostPref;
     }
@@ -809,6 +935,10 @@ public class LauncherActivity extends Activity
         spnGraphicsPreset.setSelection(spinnerPositionForPreset(savedPreset), false);
         savedPerfBoostPref = prefs.getBoolean(KEY_PERF_BOOST, false);
         spnFpsCap.setSelection(Math.max(0, Math.min(FPS_CAP_VALUES.length - 1, prefs.getInt(KEY_FPS_IDX, 0))));
+        if (spnGameLanguage != null) {
+            String savedLang = ConfigGenerator.normalizeLanguageCode(prefs.getString(KEY_LANGUAGE, "INT"));
+            spnGameLanguage.setSelection(spinnerPositionForLanguage(savedLang), false);
+        }
         chkSkipMovies.setChecked(prefs.getBoolean(KEY_SKIP_MOVIE, true));
         chkToggleStances.setChecked(prefs.getBoolean(KEY_TOGGLE_ST, true));
         int sensX10 = Math.max(CAM_SENS_MIN_X10, Math.min(CAM_SENS_MIN_X10 + seekCameraSens.getMax(),
@@ -840,6 +970,7 @@ public class LauncherActivity extends Activity
         ed.putInt(KEY_PRESET, selectedGraphicsPreset());
         ed.putBoolean(KEY_PERF_BOOST, savedPerfBoostPref);
         ed.putInt(KEY_FPS_IDX, spnFpsCap.getSelectedItemPosition());
+        ed.putString(KEY_LANGUAGE, selectedLanguageCode());
         ed.putBoolean(KEY_SKIP_MOVIE, chkSkipMovies.isChecked());
         ed.putBoolean(KEY_TOGGLE_ST, chkToggleStances.isChecked());
         ed.putInt(KEY_CAM_SENS, cameraSensX10());
@@ -1297,6 +1428,7 @@ public class LauncherActivity extends Activity
         btnSelectGameDir.setEnabled(!busy);
         spnGraphicsPreset.setEnabled(!busy);
         spnFpsCap.setEnabled(!busy);
+        if (spnGameLanguage != null) spnGameLanguage.setEnabled(!busy);
         updatePerfBoostUiState();
         if (spnVulkanDriver != null) spnVulkanDriver.setEnabled(!busy);
         if (btnAddDriver != null)    btnAddDriver.setEnabled(!busy);
@@ -1386,9 +1518,11 @@ public class LauncherActivity extends Activity
          * hardware display compositor (MDP/SurfaceFlinger) scales fullscreen at 0 GPU cost. */
         applyPresetSurfaceSize(preset);
 
+        String langCode = selectedLanguageCode();
+        NativeEngineBridge.nativeSetGameLanguage(langCode);
         try {
             ConfigGenerator.writeMobileConfigs(
-                    getFilesDir(), preset, fpsCap, panelWidth, panelHeight, perfBoost);
+                    getFilesDir(), preset, fpsCap, panelWidth, panelHeight, perfBoost, langCode);
         } catch (IOException e) {
             onEngineError("Failed writing mobile DevilEngine.ini: " + e.getMessage());
             return;

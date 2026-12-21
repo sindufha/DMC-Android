@@ -37,6 +37,8 @@ static ANativeWindow     *g_splash_window = NULL;
 static dmc_splash_image_t g_splash_img = { 0, 0, NULL };
 static int                g_launch_running = 0;
 
+static char                    g_game_language[16] = "INT";
+
 static void ensure_host_init(void) {
     if (!g_host_inited) {
         dmc_host_init(&g_host);
@@ -422,6 +424,19 @@ Java_org_dmcrecomp_port_NativeEngineBridge_nativeSetRuntimePaths(
     (*env)->ReleaseStringUTFChars(env, nativeLibDir, dir);
 }
 
+JNIEXPORT void JNICALL
+Java_org_dmcrecomp_port_NativeEngineBridge_nativeSetGameLanguage(
+        JNIEnv *env, jclass clazz, jstring langCode) {
+    (void)clazz;
+    if (!langCode) return;
+    const char *lc = (*env)->GetStringUTFChars(env, langCode, NULL);
+    pthread_mutex_lock(&g_lock);
+    snprintf(g_game_language, sizeof(g_game_language), "%.15s", (lc && lc[0]) ? lc : "INT");
+    pthread_mutex_unlock(&g_lock);
+    (*env)->ReleaseStringUTFChars(env, langCode, lc);
+    LOGI("Game language set to %s", g_game_language);
+}
+
 JNIEXPORT jstring JNICALL
 Java_org_dmcrecomp_port_NativeEngineBridge_nativeValidateGameDir(
         JNIEnv *env, jclass clazz, jstring gameDir) {
@@ -498,6 +513,7 @@ Java_org_dmcrecomp_port_NativeEngineBridge_nativeStartEngine(
     la->cfg.angel_demon_toggle = angelDemonToggle ? 1 : 0;
     la->cfg.surface_width      = (int)surfaceWidth;
     la->cfg.surface_height     = (int)surfaceHeight;
+    snprintf(la->cfg.language, sizeof(la->cfg.language), "%s", g_game_language);
     la->vk_driver_mode         = (int)vulkanDriverMode;
     if (customDriverDir) {
         const char *cd = (*env)->GetStringUTFChars(env, customDriverDir, NULL);

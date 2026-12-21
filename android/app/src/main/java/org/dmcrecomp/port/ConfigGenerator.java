@@ -83,6 +83,19 @@ public final class ConfigGenerator {
             int surfaceW,
             int surfaceH,
             boolean performanceBoost) throws IOException {
+        return writeMobileConfigs(internalFilesDir, preset, fpsCap, surfaceW, surfaceH, performanceBoost, "INT");
+    }
+
+    public static File writeMobileConfigs(
+            File internalFilesDir,
+            int preset,
+            int fpsCap,
+            int surfaceW,
+            int surfaceH,
+            boolean performanceBoost,
+            String languageCode) throws IOException {
+
+        final String ue3Lang = normalizeLanguageCode(languageCode);
 
         File userDataDir = new File(internalFilesDir, "UserData");
         File configDir   = new File(userDataDir, "Config");
@@ -119,7 +132,7 @@ public final class ConfigGenerator {
                 maxLodChar      = 2048;
                 lodBiasWorld    = 0;
                 lodBiasChar     = 0;
-                lodBiasEffects  = lowFx ? 1 : 0;
+                lodBiasEffects  = 0;
                 poolSize        = 512;
                 maxAnisotropy   = lowFx ? 4 : 8;
                 maxShadowRes    = lowFx ? 256 : 1024;
@@ -134,7 +147,7 @@ public final class ConfigGenerator {
                 maxLodChar      = 2048;
                 lodBiasWorld    = 0;
                 lodBiasChar     = 0;
-                lodBiasEffects  = lowFx ? 1 : 0;
+                lodBiasEffects  = 0;
                 poolSize        = 384;
                 maxAnisotropy   = lowFx ? 2 : 4;
                 maxShadowRes    = lowFx ? 256 : 512;
@@ -149,14 +162,14 @@ public final class ConfigGenerator {
                 maxLodChar      = 1024;
                 lodBiasWorld    = 2;
                 lodBiasChar     = 1;
-                lodBiasEffects  = 1;
+                lodBiasEffects  = 0;
                 poolSize        = 192;
                 maxAnisotropy   = 2;
                 maxShadowRes    = 256;
                 maxDomShadowRes = 256;
                 apexMaxChunks   = 128;
                 highResShadows  = false;
-                highResTextures = false;
+                highResTextures = true;
                 enableApexCloth = false;
                 break;
             case PRESET_PERFORMANCE_720P:
@@ -165,14 +178,14 @@ public final class ConfigGenerator {
                 maxLodChar      = 1024;
                 lodBiasWorld    = 1;
                 lodBiasChar     = 0;
-                lodBiasEffects  = 1;
+                lodBiasEffects  = 0;
                 poolSize        = 256;
                 maxAnisotropy   = lowFx ? 2 : 4;
                 maxShadowRes    = lowFx ? 256 : 512;
                 maxDomShadowRes = lowFx ? 256 : 512;
                 apexMaxChunks   = lowFx ? 128 : 512;
                 highResShadows  = false;
-                highResTextures = false;
+                highResTextures = true;
                 enableApexCloth = false;
                 break;
         }
@@ -181,7 +194,10 @@ public final class ConfigGenerator {
         final boolean enableHeavyPostFx = !lowFx;
         final int detailMode            = lowFx ? 1 : 2;
         final int skelMeshLodBias       = isUltra ? 1 : 0;
-        final int particleLodBias       = lowFx ? 1 : 0;
+        /* Keep top particle & effect atlas mips (LODBias=0, MaxLODSize=4096) across all
+         * presets so shooting sparks/impact sprites never degrade into blocky neon squares
+         * while preserving each preset's world/character/shadow texture budgets. */
+        final int particleLodBias       = 0;
         final String maxDrawDistScale   = isUltra ? "0.85" : "1";
         final String apexLodBudget      = enableApexCloth ? "1000000000000000000000.0" : "0.0";
 
@@ -259,7 +275,8 @@ public final class ConfigGenerator {
         sysOverrides.put("TEXTUREGROUP_CharacterNormalMap", texGroup(maxLodChar, lodBiasChar, "aniso", null));
         sysOverrides.put("TEXTUREGROUP_Weapon", texGroup(maxLodChar, lodBiasChar, "aniso", null));
         sysOverrides.put("TEXTUREGROUP_WeaponNormalMap", texGroup(maxLodChar, lodBiasChar, "aniso", null));
-        sysOverrides.put("TEXTUREGROUP_Effects", texGroup(maxLodWorld, lodBiasEffects, "linear", null));
+        sysOverrides.put("TEXTUREGROUP_Effects", texGroup(4096, lodBiasEffects, "linear", null));
+        sysOverrides.put("TEXTUREGROUP_EffectsNotFiltered", texGroup(4096, lodBiasEffects, "aniso", null));
         sysOverrides.put("TEXTUREGROUP_Lightmap", texGroup(maxLodWorld, lodBiasWorld, "aniso", null));
         sysOverrides.put("TEXTUREGROUP_Shadowmap", texGroup(maxLodWorld, lodBiasWorld, "aniso", "NumStreamedMips=3"));
 
@@ -268,6 +285,7 @@ public final class ConfigGenerator {
         streamOverrides.put("MemoryMargin", "32");
 
         Map<String, String> engineOverrides = new LinkedHashMap<>();
+        engineOverrides.put("Language", ue3Lang);
         engineOverrides.put("bDisablePhysXHardwareSupport", "True");
         engineOverrides.put("bSmoothFrameRate", boolStr(smoothFps));
         engineOverrides.put("MinSmoothedFrameRate", "22");
@@ -319,6 +337,25 @@ public final class ConfigGenerator {
         writeUtf8(inputIniFile, inputIni);
 
         return engineIniFile;
+    }
+
+    public static String normalizeLanguageCode(String code) {
+        if (code == null) return "INT";
+        String up = code.trim().toUpperCase(java.util.Locale.US);
+        switch (up) {
+            case "ESN":
+            case "FRA":
+            case "DEU":
+            case "ITA":
+            case "DUT":
+            case "POL":
+            case "PTB":
+            case "RUS":
+            case "INT":
+                return up;
+            default:
+                return "INT";
+        }
     }
 
     private static String boolStr(boolean v) {

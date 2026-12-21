@@ -199,16 +199,20 @@ def run_instrument():
 
 def apply_hand_patches():
     """Apply recomp/patches/*.patch: zero-context unified diffs that only ADD hand-written lines
-    (ARM64 memory-ordering fences, locks) to generated TUs. Pure Python, no git/patch needed."""
+    (ARM64 memory-ordering fences, locks, CRT copy fixes) to generated TUs. Pure Python, no git/patch needed."""
     import re
     hunk_re = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
     patches = sorted(glob.glob(os.path.join(RECOMP, "patches", "*.patch")))
     for pp in patches:
+        file_hunks = []
         target, hunks, cur = None, [], None
         for line in open(pp, encoding="utf-8").read().splitlines():
             if line.startswith("+++ "):
+                if target is not None and hunks:
+                    file_hunks.append((target, hunks))
                 target = line[4:].strip()
                 target = target[2:] if target.startswith("b/") else target
+                hunks, cur = [], None
             elif line.startswith("--- ") or line.startswith("\\"):
                 continue
             elif line.startswith("@@"):
@@ -221,14 +225,19 @@ def apply_hand_patches():
                 cur[1].append(line[1:])
             elif line.startswith("-") and cur is not None:
                 die(f"{os.path.basename(pp)}: patch removes lines; not supported")
-        path = os.path.join(REPO_ROOT, target)
-        lines = open(path, encoding="utf-8", newline="").read().split("\n")
-        eol = "\r" if lines and lines[0].endswith("\r") else ""  # keep the TU's own line endings
-        for after, added in sorted(hunks, key=lambda h: h[0], reverse=True):
-            lines[after:after] = [a + eol for a in added]
-        with open(path, "w", encoding="utf-8", newline="") as f:
-            f.write("\n".join(lines))
-        print(f"[regen] {os.path.basename(pp)}: +{sum(len(h[1]) for h in hunks)} lines -> {target}", flush=True)
+        if target is not None and hunks:
+            file_hunks.append((target, hunks))
+        total_added = 0
+        for target, hunks in file_hunks:
+            path = os.path.join(REPO_ROOT, target)
+            lines = open(path, encoding="utf-8", newline="").read().split("\n")
+            eol = "\r" if lines and lines[0].endswith("\r") else ""  # keep the TU's own line endings
+            for after, added in sorted(hunks, key=lambda h: h[0], reverse=True):
+                lines[after:after] = [a + eol for a in added]
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write("\n".join(lines))
+            total_added += sum(len(h[1]) for h in hunks)
+        print(f"[regen] {os.path.basename(pp)}: +{total_added} lines across {len(file_hunks)} file(s)", flush=True)
     if not patches:
         print("[regen] no hand-written patches", flush=True)
 

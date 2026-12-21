@@ -40,6 +40,7 @@ void dmc_host_init(dmc_host_context_t *ctx) {
     ctx->config.angel_demon_toggle = 1; /* Touch-friendly toggle default */
     ctx->config.surface_width      = 1280;
     ctx->config.surface_height     = 720;
+    snprintf(ctx->config.language, sizeof(ctx->config.language), "INT");
     ctx->initialized               = 1;
 }
 
@@ -270,10 +271,27 @@ int dmc_host_prepare_launch(dmc_host_context_t *ctx,
     dmc_host_get_render_size(ctx, &res_w, &res_h);
     dmc_d3d9_set_render_size(res_w, res_h);
     char extra_cmd[256];
+    /* Map UE3 3-letter localization code (INT/ESN/FRA/DEU/ITA/DUT/POL/PTB/RUS) to both
+     * UE3's LANGUAGE= command-line override (0x004EBE9B) and Steamworks GetCurrentGameLanguage(). */
+    const char *ue3_lang   = "INT";
+    const char *steam_lang = "english";
+    if (ctx->config.language[0]) {
+        const char *lc = ctx->config.language;
+        if      (dmc_stricmp(lc, "ESN") == 0) { ue3_lang = "ESN"; steam_lang = "spanish";   }
+        else if (dmc_stricmp(lc, "FRA") == 0) { ue3_lang = "FRA"; steam_lang = "french";    }
+        else if (dmc_stricmp(lc, "DEU") == 0) { ue3_lang = "DEU"; steam_lang = "german";    }
+        else if (dmc_stricmp(lc, "ITA") == 0) { ue3_lang = "ITA"; steam_lang = "italian";   }
+        else if (dmc_stricmp(lc, "DUT") == 0) { ue3_lang = "DUT"; steam_lang = "dutch";     }
+        else if (dmc_stricmp(lc, "POL") == 0) { ue3_lang = "POL"; steam_lang = "polish";    }
+        else if (dmc_stricmp(lc, "PTB") == 0) { ue3_lang = "PTB"; steam_lang = "brazilian"; }
+        else if (dmc_stricmp(lc, "RUS") == 0) { ue3_lang = "RUS"; steam_lang = "russian";   }
+    }
+    dmc_steam_set_language(steam_lang);
     /* Do not pass -nomovie (which disables FrontEnd menu artwork & story cutscenes!);
      * instead skip only startup corporate logos in bink_ffmpeg_hle when skip_movies=1. */
     dmc_bink_set_skip_startup_logos(ctx->config.skip_movies);
-    snprintf(extra_cmd, sizeof(extra_cmd), "-nosplash -windowed -resx=%d -resy=%d", res_w, res_h);
+    snprintf(extra_cmd, sizeof(extra_cmd), "-nosplash -windowed -resx=%d -resy=%d LANGUAGE=%s",
+             res_w, res_h, ue3_lang);
     if (dmc_hle_init(&ctx->arena, ctx, game_root, user_data_dir, extra_cmd) != 0 ||
         dmc_hle_bind_arena() != 0) {
         dmc_hle_shutdown();

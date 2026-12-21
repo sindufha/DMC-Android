@@ -82,6 +82,8 @@ public final class CustomPauseMenuController
 
     /* Tab 0: HUD & Controls */
     private final View btnCustomizeOnScreen;
+    private final TextView btnFightStyleNative;
+    private final TextView btnFightStyleXbox;
     private final TextView btnSidebarLayoutCombat;
     private final TextView btnSidebarLayoutMenu;
     private final SeekBar seekGlobalScale;
@@ -197,6 +199,8 @@ public final class CustomPauseMenuController
         panelTabGame       = rootView.findViewById(R.id.panelTabGame);
 
         btnCustomizeOnScreen   = rootView.findViewById(R.id.btnCustomizeOnScreen);
+        btnFightStyleNative    = rootView.findViewById(R.id.btnFightStyleNative);
+        btnFightStyleXbox      = rootView.findViewById(R.id.btnFightStyleXbox);
         btnSidebarLayoutCombat = rootView.findViewById(R.id.btnSidebarLayoutCombat);
         btnSidebarLayoutMenu   = rootView.findViewById(R.id.btnSidebarLayoutMenu);
         seekGlobalScale        = rootView.findViewById(R.id.seekGlobalScale);
@@ -453,6 +457,9 @@ public final class CustomPauseMenuController
         /* Tab 0: HUD & Controls */
         btnCustomizeOnScreen.setOnClickListener(v -> enterEditMode(sidebarLayoutChoice));
 
+        btnFightStyleNative.setOnClickListener(v -> applyFightControlStyle(false));
+        btnFightStyleXbox.setOnClickListener(v -> applyFightControlStyle(true));
+
         btnSidebarLayoutCombat.setOnClickListener(v -> {
             sidebarLayoutChoice = TouchGamepadOverlayView.MODE_COMBAT;
             updateSidebarLayoutPills();
@@ -585,6 +592,15 @@ public final class CustomPauseMenuController
         });
     }
 
+    private void applyFightControlStyle(boolean classicXbox) {
+        if (liveConfig.classicXboxCombat == classicXbox) return;
+        liveConfig.classicXboxCombat = classicXbox;
+        liveConfig.save(activity);
+        touchOverlay.setClassicXboxCombat(classicXbox);
+        updateFightStylePills();
+        hostCallbacks.onHudConfigChanged(liveConfig);
+    }
+
     private void applyHudModeOverride(int overrideMode) {
         liveConfig.hudModeOverride = overrideMode;
         liveConfig.save(activity);
@@ -644,11 +660,18 @@ public final class CustomPauseMenuController
                 TouchGamepadOverlayView.formatStageLabel(stage)));
         swPauseShowFps.setChecked(liveConfig.showFps);
 
+        updateFightStylePills();
         updateSidebarLayoutPills();
         updateHudModePills();
         updateTouchVisPills();
 
         suppressUiEvents = false;
+    }
+
+    private void updateFightStylePills() {
+        boolean xbox = (liveConfig != null && liveConfig.classicXboxCombat);
+        stylePill(btnFightStyleNative, !xbox, R.drawable.bg_pause_pill_active_crimson);
+        stylePill(btnFightStyleXbox,   xbox,  R.drawable.bg_pause_pill_active_ok);
     }
 
     private void updateSidebarLayoutPills() {

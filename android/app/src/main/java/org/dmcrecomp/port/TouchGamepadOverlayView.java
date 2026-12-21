@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -72,13 +73,16 @@ import java.util.Map;
  */
 public class TouchGamepadOverlayView extends View {
 
+    private static final String TAG = "DmCTouch";
+
     /* Layout modes (also used as bit masks on each control) */
     public static final int MODE_COMBAT   = 0;
     public static final int MODE_MENU     = 1;
     private static final int MODE_COUNT   = 2;
-    private static final int M_COMBAT     = 1 << MODE_COMBAT;
-    private static final int M_MENU       = 1 << MODE_MENU;
-    private static final int M_ALL        = M_COMBAT | M_MENU;
+    private static final int M_COMBAT      = 1 << MODE_COMBAT;
+    private static final int M_MENU        = 1 << MODE_MENU;
+    private static final int M_XBOX_COMBAT = 1 << 2;
+    private static final int M_ALL         = M_COMBAT | M_XBOX_COMBAT | M_MENU;
 
     /* Public callback interfaces (contract with CustomPauseMenuController / LauncherActivity) */
     public interface OnCustomPauseListener {
@@ -180,6 +184,24 @@ public class TouchGamepadOverlayView extends View {
     private static final int ID_MENU_LT      = 30;
     private static final int ID_MENU_RT      = 31;
 
+    /* CLASSIC XBOX COMBAT layout */
+    private static final int ID_XBOX_DPAD_UP    = 34;
+    private static final int ID_XBOX_DPAD_RIGHT = 35;
+    private static final int ID_XBOX_DPAD_DOWN  = 36;
+    private static final int ID_XBOX_DPAD_LEFT  = 37;
+    private static final int ID_XBOX_A          = 38;
+    private static final int ID_XBOX_B          = 39;
+    private static final int ID_XBOX_X          = 40;
+    private static final int ID_XBOX_Y          = 41;
+    private static final int ID_XBOX_LB         = 42;
+    private static final int ID_XBOX_RB         = 43;
+    private static final int ID_XBOX_LT         = 44;
+    private static final int ID_XBOX_RT         = 45;
+    private static final int ID_XBOX_L3         = 46;
+    private static final int ID_XBOX_R3         = 47;
+    private static final int ID_XBOX_DT         = 48;
+    private static final int ID_XBOX_START      = 49;
+
     /* Mode chip (no XInput; manual layout override) */
     private static final int ID_MODE_CHIP    = 50;
 
@@ -223,6 +245,8 @@ public class TouchGamepadOverlayView extends View {
     private static final String STICK_DISPLAY_NAME  = "Left Stick";
     private static final String LABEL_COMBAT        = "⚔  COMBAT";
     private static final String LABEL_COMBAT_LOCKED = "⚔  COMBAT  •";
+    private static final String LABEL_XBOX          = "⚔  XBOX";
+    private static final String LABEL_XBOX_LOCKED   = "⚔  XBOX  •";
     private static final String LABEL_MENU          = "☰  MENU";
     private static final String LABEL_MENU_LOCKED   = "☰  MENU  •";
     private static final String LABEL_OFF           = "OFF";
@@ -387,11 +411,49 @@ public class TouchGamepadOverlayView extends View {
         /* Top-center utility buttons: Pause Menu (crimson) + BACK/Menu bars (silver) */
         new TouchCtrl(ID_CUSTOM_PAUSE, HudLayoutConfig.KEY_CUSTOM_PAUSE, "Pause Menu",
                 ICON_CUSTOM_PAUSE, COL_CRIMSON, false, STANCE_NONE, 0, 0L, false, false, false)
-                .inModes(M_COMBAT | M_MENU),
+                .inModes(M_ALL),
         new TouchCtrl(ID_MENU, HudLayoutConfig.KEY_BACK, "Menu / Back",
                 ICON_MENU, COL_SILVER, false, STANCE_NONE, GamepadInputMapper.XINPUT_BACK,
                 0L, false, false, false)
-                .inModes(M_COMBAT | M_MENU),
+                .inModes(M_ALL),
+
+        /* ---- CLASSIC XBOX COMBAT layout (optional toggle in Launcher & Pause Menu) ---- */
+        TouchCtrl.simple(ID_XBOX_DPAD_UP, "xbox_dpad_up", "Xbox D-Pad ↑ (Gun)", ICON_CHEVRON, COL_WHITE,
+                GamepadInputMapper.XINPUT_DPAD_UP, M_XBOX_COMBAT).rot(0f).minPulse(),
+        TouchCtrl.simple(ID_XBOX_DPAD_RIGHT, "xbox_dpad_right", "Xbox D-Pad → (Demon)", ICON_CHEVRON, COL_DEMON,
+                GamepadInputMapper.XINPUT_DPAD_RIGHT, M_XBOX_COMBAT).rot(90f).minPulse(),
+        TouchCtrl.simple(ID_XBOX_DPAD_DOWN, "xbox_dpad_down", "Xbox D-Pad ↓", ICON_CHEVRON, COL_WHITE,
+                GamepadInputMapper.XINPUT_DPAD_DOWN, M_XBOX_COMBAT).rot(180f).minPulse(),
+        TouchCtrl.simple(ID_XBOX_DPAD_LEFT, "xbox_dpad_left", "Xbox D-Pad ← (Angel)", ICON_CHEVRON, COL_ANGEL,
+                GamepadInputMapper.XINPUT_DPAD_LEFT, M_XBOX_COMBAT).rot(270f).minPulse(),
+
+        TouchCtrl.simple(ID_XBOX_A, "xbox_a", "Xbox A (Jump)", ICON_GLYPH, COL_GLYPH_A,
+                GamepadInputMapper.XINPUT_A, M_XBOX_COMBAT).glyph("A"),
+        TouchCtrl.simple(ID_XBOX_B, "xbox_b", "Xbox B (Special)", ICON_GLYPH, COL_GLYPH_B,
+                GamepadInputMapper.XINPUT_B, M_XBOX_COMBAT).glyph("B"),
+        TouchCtrl.simple(ID_XBOX_X, "xbox_x", "Xbox X (Firearms)", ICON_GLYPH, COL_GLYPH_X,
+                GamepadInputMapper.XINPUT_X, M_XBOX_COMBAT).glyph("X"),
+        TouchCtrl.simple(ID_XBOX_Y, "xbox_y", "Xbox Y (Melee)", ICON_GLYPH, COL_GLYPH_Y,
+                GamepadInputMapper.XINPUT_Y, M_XBOX_COMBAT).glyph("Y"),
+
+        TouchCtrl.simple(ID_XBOX_LT, "xbox_lt", "Xbox LT (Angel)", ICON_GLYPH, COL_ANGEL,
+                0, M_XBOX_COMBAT).glyph("LT"),
+        TouchCtrl.simple(ID_XBOX_LB, "xbox_lb", "Xbox LB (Evade)", ICON_GLYPH, COL_SILVER,
+                GamepadInputMapper.XINPUT_LEFT_SHOULDER, M_XBOX_COMBAT).glyph("LB"),
+        TouchCtrl.simple(ID_XBOX_RB, "xbox_rb", "Xbox RB (Evade)", ICON_GLYPH, COL_SILVER,
+                GamepadInputMapper.XINPUT_RIGHT_SHOULDER, M_XBOX_COMBAT).glyph("RB"),
+        TouchCtrl.simple(ID_XBOX_RT, "xbox_rt", "Xbox RT (Demon)", ICON_GLYPH, COL_DEMON,
+                0, M_XBOX_COMBAT).glyph("RT"),
+
+        TouchCtrl.simple(ID_XBOX_L3, "xbox_l3", "Xbox L3", ICON_GLYPH, COL_SILVER,
+                GamepadInputMapper.XINPUT_LEFT_THUMB, M_XBOX_COMBAT).glyph("L3"),
+        TouchCtrl.simple(ID_XBOX_R3, "xbox_r3", "Xbox R3", ICON_GLYPH, COL_SILVER,
+                GamepadInputMapper.XINPUT_RIGHT_THUMB, M_XBOX_COMBAT).glyph("R3"),
+        TouchCtrl.simple(ID_XBOX_DT, "xbox_dt", "Xbox DT (L3+R3)", ICON_GLYPH, COL_CRIMSON,
+                GamepadInputMapper.XINPUT_LEFT_THUMB | GamepadInputMapper.XINPUT_RIGHT_THUMB, M_XBOX_COMBAT)
+                .glyph("DT").minPulse(),
+        TouchCtrl.simple(ID_XBOX_START, "xbox_start", "Xbox START", ICON_GLYPH, COL_SILVER,
+                GamepadInputMapper.XINPUT_START, M_XBOX_COMBAT).glyph("START").minPulse(),
 
         /* MENU-only START button (bottom-center glyph, e.g. Title Screen "PRESS START") */
         TouchCtrl.simple(ID_PAUSE, HudLayoutConfig.KEY_START, "Start", ICON_GLYPH, COL_SILVER,
@@ -552,6 +614,7 @@ public class TouchGamepadOverlayView extends View {
     private int lastUiContext = 0;
     private int detectedStage = NativeEngineBridge.STAGE_NONE;
     private boolean hideUnacquiredWeapons = false;
+    private boolean classicXboxCombat = false;
     private boolean ctxPolling = false;
     private final Runnable ctxPollRunnable = new Runnable() {
         @Override
@@ -657,15 +720,58 @@ public class TouchGamepadOverlayView extends View {
     public void setHudLayoutConfig(HudLayoutConfig config) {
         this.hudConfig = (config != null) ? config : new HudLayoutConfig();
         this.hideUnacquiredWeapons = this.hudConfig.hideUnacquiredWeapons;
+        this.classicXboxCombat = this.hudConfig.classicXboxCombat;
         int newOverride = normalizeModeOverride(this.hudConfig.hudModeOverride);
         if (newOverride != this.persistentModeOverride) {
             this.persistentModeOverride = newOverride;
             this.manualMode = -1;
         }
+        if (this.classicXboxCombat) {
+            this.userMenuDepth = 0;
+            if (this.persistentModeOverride == MODE_MENU) {
+                this.persistentModeOverride = HudLayoutConfig.MODE_OVERRIDE_AUTO;
+                this.hudConfig.hudModeOverride = HudLayoutConfig.MODE_OVERRIDE_AUTO;
+            }
+        }
+        if (editMode && selectedEditKey != null && !isKeyInMode(selectedEditKey, editLayoutMode)) {
+            selectedEditKey = null;
+        }
         refreshDetectedStage();
         enforceStageUnlockBounds();
         applyLayout();
         refreshMode();
+        invalidate();
+    }
+
+    public boolean isClassicXboxCombat() {
+        return classicXboxCombat;
+    }
+
+    public void setClassicXboxCombat(boolean classic) {
+        if (this.classicXboxCombat == classic) return;
+        this.classicXboxCombat = classic;
+        if (hudConfig != null) {
+            hudConfig.classicXboxCombat = classic;
+        }
+        this.userMenuDepth = 0;
+        this.manualMode = -1;
+        if (classic && this.persistentModeOverride == MODE_MENU) {
+            this.persistentModeOverride = HudLayoutConfig.MODE_OVERRIDE_AUTO;
+            if (hudConfig != null) {
+                hudConfig.hudModeOverride = HudLayoutConfig.MODE_OVERRIDE_AUTO;
+            }
+        }
+        resetAllInputs();
+        if (editMode && selectedEditKey != null && !isKeyInMode(selectedEditKey, editLayoutMode)) {
+            selectedEditKey = null;
+        }
+        applyLayout();
+        refreshMode();
+        Log.i(TAG, "setClassicXboxCombat=" + classic + " mode=" + mode
+                + " stickVis=" + stickEffVisible + " stickR=" + Math.round(stickRadius));
+        if (!externalPaused && !editMode) {
+            pushXInput();
+        }
         invalidate();
     }
 
@@ -825,9 +931,9 @@ public class TouchGamepadOverlayView extends View {
     }
 
     public List<String> getControlKeysForMode(int layoutMode) {
-        int modeBit = (layoutMode == MODE_MENU) ? M_MENU : M_COMBAT;
+        int modeBit = modeBitFor(layoutMode);
         List<String> keys = new ArrayList<>();
-        if (modeBit == M_COMBAT) {
+        if (layoutMode == MODE_COMBAT) {
             keys.add(HudLayoutConfig.KEY_STICK);
         }
         for (TouchCtrl c : controls) {
@@ -932,6 +1038,10 @@ public class TouchGamepadOverlayView extends View {
     }
 
     private int computeAutoMode() {
+        /* Classic Xbox layout already includes Left Stick + D-Pad + A/B/X/Y + LT/RT/LB/RB + START/BACK,
+         * so never auto-swap to the stickless MENU layout (which would hide movement if the player
+         * resumes from an in-game pause menu with A instead of B/START). */
+        if (classicXboxCombat) return MODE_COMBAT;
         if (userMenuDepth > 0) return MODE_MENU;
         int ctx = lastUiContext;
         /* Full-screen cutscene movies keep COMBAT: START skips them. */
@@ -981,14 +1091,14 @@ public class TouchGamepadOverlayView extends View {
 
     /** Tracks the player's own pause/skip menu so the HUD returns to combat when it closes. */
     private void onMenuTrackingRelease(TouchCtrl c) {
-        if (persistentModeOverride >= 0 || manualMode >= 0) return;
+        if (classicXboxCombat || persistentModeOverride >= 0 || manualMode >= 0) return;
         int base = computeBaseMode();
         if (base == MODE_MENU) return; /* front-end menus: nothing to track */
 
         if (mode != MODE_MENU) {
             /* START opens the in-game menu. During a cutscene movie it may skip
              * instead; the movie closing changes the UI context and resets this. */
-            if (c.id == ID_PAUSE) {
+            if (c.id == ID_PAUSE || c.id == ID_XBOX_START) {
                 userMenuDepth = 1;
                 scheduleModeRefresh();
             }
@@ -1026,22 +1136,27 @@ public class TouchGamepadOverlayView extends View {
         refreshMode();
     }
 
+    private int modeBitFor(int layoutMode) {
+        if (layoutMode == MODE_MENU) return M_MENU;
+        return classicXboxCombat ? M_XBOX_COMBAT : M_COMBAT;
+    }
+
     private int activeLayoutMode() {
         return editMode ? editLayoutMode : mode;
     }
 
     private boolean inMode(TouchCtrl c) {
-        return (c.modes & (1 << mode)) != 0;
+        return (c.modes & modeBitFor(mode)) != 0;
     }
 
     private boolean inActiveMode(TouchCtrl c) {
-        return (c.modes & (1 << activeLayoutMode())) != 0;
+        return (c.modes & modeBitFor(activeLayoutMode())) != 0;
     }
 
     private boolean isKeyInMode(String key, int layoutMode) {
-        int modeBit = (layoutMode == MODE_MENU) ? M_MENU : M_COMBAT;
+        int modeBit = modeBitFor(layoutMode);
         if (HudLayoutConfig.KEY_STICK.equals(key)) {
-            return modeBit == M_COMBAT;
+            return layoutMode == MODE_COMBAT;
         }
         TouchCtrl c = findByKey(key);
         return c != null && (c.modes & modeBit) != 0;
@@ -1052,6 +1167,9 @@ public class TouchGamepadOverlayView extends View {
         boolean locked = !editMode && (persistentModeOverride >= 0 || manualMode >= 0);
         if (m == MODE_MENU) {
             return locked ? LABEL_MENU_LOCKED : LABEL_MENU;
+        }
+        if (classicXboxCombat) {
+            return locked ? LABEL_XBOX_LOCKED : LABEL_XBOX;
         }
         return locked ? LABEL_COMBAT_LOCKED : LABEL_COMBAT;
     }
@@ -1231,6 +1349,30 @@ public class TouchGamepadOverlayView extends View {
         float topR = u * 0.46f;
         setDefaultCircle(ID_CUSTOM_PAUSE, w * 0.5f - u * 0.72f, topY, topR);
         setDefaultCircle(ID_MENU,         w * 0.5f + u * 0.72f, topY, topR);
+
+        /* ---- CLASSIC XBOX COMBAT layout ---- */
+        setDefaultCircle(ID_XBOX_START, w * 0.5f + u * 1.90f, topY, topR);
+
+        /* Left shoulders (LT Angel / LB Evade) + mid-left D-Pad cross (Weapon Swap) + L3 */
+        setDefaultCircle(ID_XBOX_LT, u * 1.15f, u * 1.90f, u * 0.60f);
+        setDefaultCircle(ID_XBOX_LB, u * 2.55f, u * 1.55f, u * 0.52f);
+        float xdpCx = u * 1.48f, xdpCy = u * 4.45f, xdpOff = u * 0.72f, xdpR = u * 0.44f;
+        setDefaultCircle(ID_XBOX_DPAD_UP,    xdpCx,          xdpCy - xdpOff, xdpR);
+        setDefaultCircle(ID_XBOX_DPAD_DOWN,  xdpCx,          xdpCy + xdpOff, xdpR);
+        setDefaultCircle(ID_XBOX_DPAD_LEFT,  xdpCx - xdpOff, xdpCy,          xdpR);
+        setDefaultCircle(ID_XBOX_DPAD_RIGHT, xdpCx + xdpOff, xdpCy,          xdpR);
+        setDefaultCircle(ID_XBOX_L3,         u * 5.65f,      h - u * 0.95f,  u * 0.44f);
+
+        /* Right shoulders (RT Demon / RB Evade) + classic A/B/X/Y diamond + R3 + DT (L3+R3) */
+        setDefaultCircle(ID_XBOX_RT, w - u * 1.15f, u * 1.90f, u * 0.60f);
+        setDefaultCircle(ID_XBOX_RB, w - u * 2.55f, u * 1.55f, u * 0.52f);
+        float xfCx = w - u * 2.45f, xfCy = h - u * 2.50f, xfOff = u * 1.15f, xfR = u * 0.68f;
+        setDefaultCircle(ID_XBOX_A,  xfCx,         xfCy + xfOff, xfR * 1.04f);
+        setDefaultCircle(ID_XBOX_B,  xfCx + xfOff, xfCy,         xfR);
+        setDefaultCircle(ID_XBOX_X,  xfCx - xfOff, xfCy,         xfR);
+        setDefaultCircle(ID_XBOX_Y,  xfCx,         xfCy - xfOff, xfR);
+        setDefaultCircle(ID_XBOX_R3, w - u * 5.65f, h - u * 0.95f, u * 0.44f);
+        setDefaultCircle(ID_XBOX_DT, w - u * 5.15f, h - u * 2.40f, u * 0.48f);
 
         /* ---- MENU-only START button (bottom-center, clear of D-pad & face buttons) ---- */
         setDefaultCircle(ID_PAUSE, w * 0.5f, h - u * 1.15f, u * 0.56f);
@@ -1492,6 +1634,12 @@ public class TouchGamepadOverlayView extends View {
 
         long now = SystemClock.uptimeMillis();
         int liveStance = editMode ? STANCE_NONE : computeEffectiveStance(now);
+        if (!editMode && classicXboxCombat && activeLayoutMode() == MODE_COMBAT) {
+            TouchCtrl xLt = findById(ID_XBOX_LT);
+            TouchCtrl xRt = findById(ID_XBOX_RT);
+            if (xRt != null && xRt.pressed) liveStance = STANCE_DEMON;
+            else if (xLt != null && xLt.pressed) liveStance = STANCE_ANGEL;
+        }
         int activeMode = activeLayoutMode();
 
         if (activeMode == MODE_COMBAT) {
@@ -1559,7 +1707,7 @@ public class TouchGamepadOverlayView extends View {
         canvas.drawRoundRect(chipRect, rr, rr, fillPaint);
 
         int m = activeLayoutMode();
-        int accent = (m == MODE_MENU) ? COL_GLYPH_A : COL_CRIMSON;
+        int accent = (m == MODE_MENU) ? COL_ANGEL : (classicXboxCombat ? COL_GLYPH_A : COL_CRIMSON);
         boolean locked = !editMode && (persistentModeOverride >= 0 || manualMode >= 0);
         strokePaint.setStrokeWidth(Math.max(1.2f, 0.8f * dp));
         strokePaint.setColor(Color.argb(scaleAlpha(locked ? 230 : 150, alpha),
@@ -1720,8 +1868,9 @@ public class TouchGamepadOverlayView extends View {
         strokePaint.setColor(Color.argb(scaleAlpha(strokeAlpha, alpha), cr, cg, cb));
         canvas.drawCircle(c.cx, c.cy, c.r, strokePaint);
 
-        /* Delicate inner concentric hairline for Hero Sword, Devil Trigger, Custom Pause & Stance Lock */
-        if (c.isHero || c.id == ID_DEVIL_TRIG || c.id == ID_CUSTOM_PAUSE || c.isStanceMod) {
+        /* Delicate inner concentric hairline for Hero Sword, Devil Trigger, Custom Pause, Stance Lock & Xbox Triggers */
+        if (c.isHero || c.id == ID_DEVIL_TRIG || c.id == ID_CUSTOM_PAUSE || c.isStanceMod
+                || c.id == ID_XBOX_DT || c.id == ID_XBOX_LT || c.id == ID_XBOX_RT) {
             strokePaint.setStrokeWidth(Math.max(1.0f, (stanceLockedHere ? 0.90f : 0.55f) * dp));
             int innerAlpha = stanceLockedHere ? 215 : (engaged ? 150 : 68);
             strokePaint.setColor(Color.argb(scaleAlpha(innerAlpha, alpha), cr, cg, cb));
@@ -2414,7 +2563,7 @@ public class TouchGamepadOverlayView extends View {
     }
 
     private String findEditControlKeyAt(float x, float y) {
-        int modeBit = (editLayoutMode == MODE_MENU) ? M_MENU : M_COMBAT;
+        int modeBit = modeBitFor(editLayoutMode);
 
         /* 0. Prefer currently selected non-stick control if hit (easy adjustment on overlap) */
         if (selectedEditKey != null && !HudLayoutConfig.KEY_STICK.equals(selectedEditKey)) {
@@ -2455,8 +2604,8 @@ public class TouchGamepadOverlayView extends View {
         }
         if (best != null) return best.key;
 
-        /* 4. Virtual Left Stick (COMBAT mode) */
-        if (modeBit == M_COMBAT) {
+        /* 4. Virtual Left Stick (COMBAT mode: both Native and Classic Xbox) */
+        if (editLayoutMode == MODE_COMBAT) {
             float dx = x - stickBaseX;
             float dy = y - stickBaseY;
             float hr = stickRadius * 1.06f;
@@ -2703,10 +2852,14 @@ public class TouchGamepadOverlayView extends View {
         if (c.id == ID_MODE_CHIP || c.id == ID_CUSTOM_PAUSE) {
             return;
         }
-        if ((c.modes & M_COMBAT) == 0 || c.id == ID_PAUSE || c.id == ID_MENU || c.needsMinPulse) {
+        if (c.modes == M_MENU || c.id == ID_PAUSE || c.id == ID_MENU || c.needsMinPulse) {
             /* Menu, START, BACK & D-Pad weapon-swap buttons: guarantee UE3's XInput poll sees quick taps */
             c.pulseHoldUntilMs = now + CHORD_MIN_PULSE_MS;
             scheduleNextChordTick(now);
+            return;
+        }
+        if (c.modes == M_XBOX_COMBAT) {
+            /* Classic Xbox raw buttons & triggers: instant direct press without smart chord sequencing */
             return;
         }
         if (c.isStanceMod) {
@@ -2763,7 +2916,7 @@ public class TouchGamepadOverlayView extends View {
             return;
         }
         onMenuTrackingRelease(c);
-        if ((c.modes & M_COMBAT) == 0 || c.id == ID_PAUSE || c.id == ID_MENU || c.needsMinPulse) {
+        if (c.modes == M_MENU || c.id == ID_PAUSE || c.id == ID_MENU || c.needsMinPulse) {
             /* Menu, START, BACK & D-Pad weapon-swap buttons: the press was stretched to a minimum pulse.
              * If the finger lifted before it ended, a release tick MUST be scheduled here,
              * otherwise nothing pushes the "button up" state and the game sees it held. */
@@ -2771,6 +2924,9 @@ public class TouchGamepadOverlayView extends View {
                 c.pulseHoldUntilMs = 0L;
             }
             scheduleNextChordTick(now);
+            return;
+        }
+        if (c.modes == M_XBOX_COMBAT) {
             return;
         }
         if (c.isStanceMod) {
@@ -2989,7 +3145,7 @@ public class TouchGamepadOverlayView extends View {
         int stance = computeEffectiveStance(now);
         int mask = 0;
 
-        boolean menuLt = false, menuRt = false;
+        boolean directLt = false, directRt = false;
         for (TouchCtrl c : controls) {
             boolean active = c.pressed || now < c.pulseHoldUntilMs;
             if (!active || !inMode(c)) continue;
@@ -2997,8 +3153,8 @@ public class TouchGamepadOverlayView extends View {
                 /* Still inside 20 ms LT/RT pre-hold lead-in -> hold off X/Y until trigger settles */
                 continue;
             }
-            if (c.id == ID_MENU_LT) menuLt = true;
-            if (c.id == ID_MENU_RT) menuRt = true;
+            if (c.id == ID_MENU_LT || c.id == ID_XBOX_LT) directLt = true;
+            if (c.id == ID_MENU_RT || c.id == ID_XBOX_RT) directRt = true;
             mask |= c.xinputMask;
         }
 
@@ -3007,8 +3163,8 @@ public class TouchGamepadOverlayView extends View {
         }
 
         lastSentStance = stance;
-        int lt = (stance == STANCE_ANGEL || menuLt) ? 255 : 0;
-        int rt = (stance == STANCE_DEMON || menuRt) ? 255 : 0;
+        int lt = (stance == STANCE_ANGEL || directLt) ? 255 : 0;
+        int rt = (stance == STANCE_DEMON || directRt) ? 255 : 0;
 
         boolean stickLive = (mode == MODE_COMBAT && stickEffVisible && stickRadius > 1.0f);
         int lx = stickLive ? clampStick(Math.round(((stickKnobX - stickBaseX) / stickRadius) * 32767.0f)) : 0;

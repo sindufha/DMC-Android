@@ -747,6 +747,10 @@ uint32_t dmc_vfs_current_stage(void) {
 
 static uint32_t k32_create_file_common(CPU *c, const char *win_path, uint32_t access, uint32_t disp) {
     dmc_hle_env_t *env = dmc_hle_env();
+    if (!win_path || !win_path[0]) {
+        dmc_teb_set_last_error(c, 3u); /* ERROR_PATH_NOT_FOUND */
+        return 0xFFFFFFFFu;
+    }
     /* Windows named pipes (e.g. \\.\pipe\4096cout UnrealConsole): not present */
     if (dmc_strnicmp(win_path, "\\\\.\\", 4) == 0 || dmc_strnicmp(win_path, "//./", 4) == 0) {
         dmc_teb_set_last_error(c, 2u);
@@ -798,6 +802,18 @@ static uint32_t k32_create_file_common(CPU *c, const char *win_path, uint32_t ac
             FILE *probe = fopen(host_path, "r+b");
             if (probe) { fclose(probe); mode = "r+b"; }
             else       mode = (disp == 4u) ? "w+b" : "rb";
+        }
+    }
+
+    /* On Linux/Android fopen(directory, "rb") succeeds and stat() returns the directory
+     * inode size (e.g. 4096 B), unlike Win32 CreateFileW which fails on directories unless
+     * FILE_FLAG_BACKUP_SEMANTICS is set. Reject directories here so UE3 GFileManager::FileSize("")
+     * returns -1 and UCodecMovieBink::Open cleanly falls back to Movies/<clip>.bik. */
+    {
+        struct stat st_chk;
+        if (stat(host_path, &st_chk) == 0 && (st_chk.st_mode & S_IFDIR) != 0) {
+            dmc_teb_set_last_error(c, 5u); /* ERROR_ACCESS_DENIED */
+            return 0xFFFFFFFFu;
         }
     }
 
@@ -928,6 +944,10 @@ static void k32_GetFileTime(CPU *c) {
     hle_ret_stdcall(c, 4, 1u);
 }
 static uint32_t get_file_attrs_common(CPU *c, const char *win_path) {
+    if (!win_path || !win_path[0]) {
+        dmc_teb_set_last_error(c, 3u); /* ERROR_PATH_NOT_FOUND */
+        return 0xFFFFFFFFu;
+    }
     char hp[1024];
     if (dmc_vfs_resolve_read_path(win_path, hp, sizeof(hp)) != 0) {
         dmc_teb_set_last_error(c, 2u);
@@ -1066,6 +1086,10 @@ static void write_find_data_a(uint32_t va, const find_entry_t *e) {
 }
 
 static uint32_t find_first_common(CPU *c, const char *win_pat, uint32_t out_va, int is_wide) {
+    if (!win_pat || !win_pat[0]) {
+        dmc_teb_set_last_error(c, 3u); /* ERROR_PATH_NOT_FOUND */
+        return 0xFFFFFFFFu;
+    }
     char rel[1024];
     int is_ud = 0;
     normalize_win_path(win_pat, rel, sizeof(rel), &is_ud);

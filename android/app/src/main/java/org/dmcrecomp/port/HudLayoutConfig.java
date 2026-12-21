@@ -88,6 +88,7 @@ public final class HudLayoutConfig {
     public boolean snapToGrid            = false;
     public boolean showFps               = true;
     public boolean hideUnacquiredWeapons = false;
+    public boolean classicXboxCombat     = false;
     public int     touchVisibility       = VIS_AUTO;
     public int     hudModeOverride       = MODE_OVERRIDE_AUTO;
 
@@ -158,6 +159,7 @@ public final class HudLayoutConfig {
             cfg.snapToGrid = root.optBoolean("snapToGrid", false);
             cfg.showFps = root.optBoolean("showFps", true);
             cfg.hideUnacquiredWeapons = root.optBoolean("hideUnacquiredWeapons", false);
+            cfg.classicXboxCombat = root.optBoolean("classicXboxCombat", false);
             cfg.touchVisibility = sanitizeVisibility(root.optInt("touchVisibility", VIS_AUTO));
             cfg.hudModeOverride = sanitizeModeOverride(root.optInt("hudModeOverride", MODE_OVERRIDE_AUTO));
 
@@ -214,6 +216,7 @@ public final class HudLayoutConfig {
             root.put("snapToGrid", snapToGrid);
             root.put("showFps", showFps);
             root.put("hideUnacquiredWeapons", hideUnacquiredWeapons);
+            root.put("classicXboxCombat", classicXboxCombat);
             root.put("touchVisibility", touchVisibility);
             root.put("hudModeOverride", hudModeOverride);
 
@@ -263,6 +266,7 @@ public final class HudLayoutConfig {
         c.snapToGrid = this.snapToGrid;
         c.showFps = this.showFps;
         c.hideUnacquiredWeapons = this.hideUnacquiredWeapons;
+        c.classicXboxCombat = this.classicXboxCombat;
         c.touchVisibility = sanitizeVisibility(this.touchVisibility);
         c.hudModeOverride = sanitizeModeOverride(this.hudModeOverride);
         for (Map.Entry<String, ControlOverride> entry : this.overrides.entrySet()) {

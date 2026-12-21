@@ -51,6 +51,8 @@ public class NativeEngineBridge {
 
     public static native void nativeSetRuntimePaths(String nativeLibDir);
 
+    public static native void nativeSetGameLanguage(String languageCode);
+
     public static native String nativeValidateGameDir(String gameDir);
 
     /** Vulkan driver selection modes matching shims/d3d9_dxvk_bridge.h */

@@ -225,7 +225,7 @@ int main(int argc, char **argv) {
 
     dmc_host_context_t host;
     dmc_host_init(&host);
-    dmc_launch_config_t cfg = { 0, 60, 1, 1, 1280, 720 };
+    dmc_launch_config_t cfg = { 0, 60, 1, 1, 1280, 720, "INT" };
     char summary[512] = {0};
     CHECK(dmc_host_prepare_launch(&host, game_root, ".", &cfg,
                                   on_stage_log, on_error_log, NULL,

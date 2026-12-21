@@ -24,6 +24,7 @@
     <string name="status_saves_loading">Checking save data…</string>
     <string name="section_device">Device</string>
     <string name="gamepad_touch">🎮 No controller detected — native 1-tap touch combat HUD will be used.</string>
+    <string name="gamepad_touch_xbox">🎮 No controller detected — classic Xbox touch combat HUD will be used.</string>
     <string name="gamepad_physical">🎮 Physical controller connected — touch gamepad hidden in game.</string>
     <string name="status_rotating">Rotating to landscape…</string>
     <string name="made_by">Made by Sinn</string>
@@ -41,6 +42,7 @@
     <string name="label_dlc_section">Detected DLCs</string>
     <string name="label_preset">Preset</string>
     <string name="label_fps_cap">FPS Cap</string>
+    <string name="label_language">Language</string>
     <string name="chk_perf_boost">Performance Boost</string>
     <string name="chk_perf_boost_hint">Disables dynamic shadows, bloom, motion blur, DoF, distortion &amp; APEX cloth for higher 3D combat FPS and cooler thermals.</string>
     <string name="chk_perf_boost_ultra_hint">Always enabled in Ultra Performance (540p) for maximum FPS and cooler thermals.</string>
@@ -48,6 +50,8 @@
     <string name="camera_sens_label">Camera Sensitivity</string>
     <string name="camera_sens_value">%1$d.%2$dx</string>
     <string name="camera_sens_hint">Right-side swipe speed for turning the camera (0.3x to 3.0x, default 1.0x)</string>
+    <string name="chk_classic_xbox">Classic Xbox Fight Controls</string>
+    <string name="chk_classic_xbox_hint">Use classic Xbox combat layout (A/B/X/Y, LT/RT, LB/RB, D-Pad, L3/R3, DT) instead of native 1-tap stance wings.</string>
     <string name="chk_toggle_stances">1-Tap Angel/Demon Combo Flow</string>
     <string name="chk_hide_unacquired">Hide Unacquired Weapon Buttons</string>
     <string name="chk_hide_unacquired_hint">Automatically hides stance, Devil Trigger &amp; weapon-swap buttons not yet unlocked for the current stage.</string>
@@ -73,6 +77,10 @@
     <string name="pause_btn_customize">Customize Controls On Screen</string>
     <string name="pause_btn_customize_sub">Drag, resize, opacity &amp; snap over live frame</string>
     <string name="pause_btn_customize_badge">EDIT ›</string>
+    <string name="pause_label_fight_style">Fight Control Style</string>
+    <string name="pause_style_native">Native</string>
+    <string name="pause_style_xbox">Classic Xbox</string>
+    <string name="pause_style_sub">Switch between Native 1-tap stance wings and Classic Xbox (A/B/X/Y + LT/RT)</string>
     <string name="pause_label_edit_layout">Layout To Customize</string>
     <string name="pause_layout_combat">Combat HUD</string>
     <string name="pause_layout_menu">Menu HUD</string>

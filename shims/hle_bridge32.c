@@ -290,6 +290,7 @@ typedef struct {
 
 static dmc_hle_env_t   g_env;
 static int             g_hle_ready = 0;
+static volatile int    g_hle_shutting_down = 0;
 static hle_mutex_t     g_hle_lock;
 
 static hle_reg_slot_t  g_reg[MAX_HLE_REG_ENTRIES];
@@ -826,6 +827,17 @@ void dmc_hle_dump_recent(void) {
 #endif
 
 static void hle_master_dispatch(CPU *c, uint32_t sentinel_va) {
+    if (__builtin_expect(__atomic_load_n(&g_hle_shutting_down, __ATOMIC_ACQUIRE) != 0, 0)) {
+        /* Engine is shutting down (e.g. after a startup failure or return to launcher).
+         * Exit stray background guest worker threads cleanly instead of crashing in
+         * torn-down subsystems or hitting [HLE_UNBOUND] abort(). */
+#ifdef __ANDROID__
+        pthread_exit(NULL);
+#else
+        hle_ret_cdecl(c, 0u);
+        return;
+#endif
+    }
 #ifdef DMC_HLE_RECORD_CALLS
     uint64_t seq = __atomic_add_fetch(&g_env.total_hle_calls, 1ULL, __ATOMIC_RELAXED);
 #endif
@@ -966,6 +978,7 @@ int dmc_hle_init(dmc_guest_arena_t *arena,
     memset(&g_env, 0, sizeof(g_env));
     memset(g_reg, 0, sizeof(g_reg));
     memset(g_slots, 0, sizeof(g_slots));
+    __atomic_store_n(&g_hle_shutting_down, 0, __ATOMIC_RELEASE);
     g_reg_count = 0u;
     g_next_dynamic_slot = DYNAMIC_SLOT_START;
     g_com_cursor    = COM_ARENA_START;
@@ -1096,13 +1109,22 @@ int dmc_hle_bind_arena(void) {
 }
 
 void dmc_hle_shutdown(void) {
+    __atomic_store_n(&g_hle_shutting_down, 1, __ATOMIC_RELEASE);
     dmc_engine_set_paused(0);
     if (!g_hle_ready) return;
+#ifdef __ANDROID__
+    /* Give active guest worker threads a brief window to notice g_hle_shutting_down
+     * and exit cleanly via pthread_exit() before tearing down subsystems. Keep the
+     * dispatcher registered so any late thread still exits cleanly instead of abort(). */
+    usleep(20000);
+#endif
     dmc_bink_shutdown();
     dmc_d3d9_shutdown();
     dmc_xaudio2_shutdown();
     dmc_kernel32_vfs_shutdown();
+#ifndef __ANDROID__
     dmc_register_hle_dispatcher(NULL);
+#endif
     hle_lock_destroy(&g_hle_lock);
     g_hle_ready = 0;
 }

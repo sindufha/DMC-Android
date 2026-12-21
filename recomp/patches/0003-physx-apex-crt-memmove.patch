@@ -1,0 +1,150 @@
+--- a/recomp/apex/recomp_apex_clothing_0005.c
++++ b/recomp/apex/recomp_apex_clothing_0005.c
+@@ -6979,0 +6980,5 @@
++    /* L_10C39310: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/apex/recomp_apex_clothing_0006.c
++++ b/recomp/apex/recomp_apex_clothing_0006.c
+@@ -618,0 +619,5 @@
++    /* L_10C446B0: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/apex/recomp_apex_clothing_legacy_0002.c
++++ b/recomp/apex/recomp_apex_clothing_legacy_0002.c
+@@ -23302,0 +23303,5 @@
++    /* L_1111F560: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/apex/recomp_apex_clothing_legacy_0003.c
++++ b/recomp/apex/recomp_apex_clothing_legacy_0003.c
+@@ -478,0 +479,5 @@
++    /* L_11120D10: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/apex/recomp_apex_destructible_0007.c
++++ b/recomp/apex/recomp_apex_destructible_0007.c
+@@ -8812,0 +8813,5 @@
++    /* L_10E4B900: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/apex/recomp_apex_destructible_0008.c
++++ b/recomp/apex/recomp_apex_destructible_0008.c
+@@ -10719,0 +10720,5 @@
++    /* L_10E571D0: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/apex/recomp_apex_destructible_legacy_0002.c
++++ b/recomp/apex/recomp_apex_destructible_legacy_0002.c
+@@ -4074,0 +4075,5 @@
++    /* L_112197E0: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+@@ -6846,0 +6852,5 @@
++    /* L_1121AF90: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/apex/recomp_apex_framework_0015.c
++++ b/recomp/apex/recomp_apex_framework_0015.c
+@@ -14739,0 +14740,5 @@
++    /* L_10A9ACB0: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/apex/recomp_apex_framework_0016.c
++++ b/recomp/apex/recomp_apex_framework_0016.c
+@@ -12977,0 +12978,5 @@
++    /* L_10AA4AD0: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/apex/recomp_apex_framework_legacy_0001.c
++++ b/recomp/apex/recomp_apex_framework_legacy_0001.c
+@@ -17958,0 +17959,5 @@
++    /* L_11015930: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/apex/recomp_apex_framework_legacy_0002.c
++++ b/recomp/apex/recomp_apex_framework_legacy_0002.c
+@@ -1861,0 +1862,5 @@
++    /* L_1101E630: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/physx/recomp_physx_char_s_0000.c
++++ b/recomp/physx/recomp_physx_char_s_0000.c
+@@ -20135,0 +20136,5 @@
++    /* L_1080D490: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+@@ -24385,0 +24391,5 @@
++    /* L_1080F990: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/physx/recomp_physx_cooking_r_0006.c
++++ b/recomp/physx/recomp_physx_cooking_r_0006.c
+@@ -28684,0 +28685,5 @@
++    /* L_10686040: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+@@ -29130,0 +29136,5 @@
++    /* L_106863B0: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/physx/recomp_physx_ext_s_0000.c
++++ b/recomp/physx/recomp_physx_ext_s_0000.c
+@@ -12436,0 +12437,5 @@
++    /* L_10908660: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+@@ -16782,0 +16788,5 @@
++    /* L_1090AE30: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+--- a/recomp/physx/recomp_physx_loader_0000.c
++++ b/recomp/physx/recomp_physx_loader_0000.c
+@@ -11176,0 +11177,5 @@
++    /* L_100078A0: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }
+@@ -14202,0 +14208,5 @@
++    /* L_10009310: MSVC static CRT memcpy/memmove (missed 1-based/negative jump tables).
++     * Execute exact overlap-safe host memmove on the 32-bit guest arena instead. */
++    { uint32_t _d = rd32(c->esp + 4u), _s = rd32(c->esp + 8u), _n = rd32(c->esp + 12u);
++      if (_n) memmove(g_guest_mem + (size_t)_d, g_guest_mem + (size_t)_s, (size_t)_n);
++      c->eax = _d; c->df = 0; c->esp += 4u; return; }

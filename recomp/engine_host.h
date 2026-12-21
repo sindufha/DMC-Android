@@ -10,12 +10,13 @@ extern "C" {
 #endif
 
 typedef struct {
-    int  graphics_preset;    /* 0 = Performance 720p, 1 = Balanced 900p, 2 = High 1080p */
+    int  graphics_preset;    /* 0 = Performance 720p, 1 = Balanced 900p, 2 = High 1080p, 3 = Ultra 540p */
     int  fps_cap;            /* 30, 60, or 0 (uncapped) */
-    int  skip_movies;        /* 1 = pass -nomovie */
+    int  skip_movies;        /* 1 = skip startup corporate logos */
     int  angel_demon_toggle; /* 0 = hold LT/RT, 1 = toggle LT/RT on touch overlay */
     int  surface_width;
     int  surface_height;
+    char language[16];       /* UE3 3-letter localization code: INT, ESN, FRA, DEU, ITA, DUT, POL, PTB, RUS */
 } dmc_launch_config_t;
 
 typedef struct {

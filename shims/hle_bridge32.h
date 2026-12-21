@@ -212,6 +212,10 @@ uint64_t dmc_audio_get_bus0_underruns(void);
 void     dmc_xaudio2_shutdown(void);
 void     dmc_bink_shutdown(void);
 
+/* Configure Steamworks language reported by ISteamApps::GetCurrentGameLanguage()
+ * (e.g. "english", "spanish", "french", "german", "italian", "dutch", "polish", "brazilian", "russian"). */
+void     dmc_steam_set_language(const char *steam_lang);
+
 /* Logging helper (stderr on host, __android_log_print on Android) */
 void dmc_hle_log(const char *tag, const char *fmt, ...);
 void dmc_hle_dump_recent(void);

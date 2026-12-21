@@ -732,9 +732,16 @@ static void bink_Open(CPU *c) {
 
     int from_memory = (flags & 0x04000000u) != 0u; /* BINKFROMMEMORY */
     if (from_memory && g_bink_skip_startup_logos) {
-        dmc_hle_log("BINK", "BinkOpen(BINKFROMMEMORY @ 0x%08X) skipped (skip_startup_logos=1)", name_va);
-        hle_ret_stdcall(c, 2, 0u);
-        return;
+        /* Only skip the two UE3 startup-logo BinkOpen call sites (0x00596AE9 -> ret 0x00596AEF
+         * and 0x00596B69 -> ret 0x00596B6F); keep in-game memory movie textures and skill
+         * preview Bink animations playable even when Skip Intro Movies is enabled. */
+        uint32_t caller = rd32(c->esp);
+        if (caller == 0x00596AEFu || caller == 0x00596B6Fu) {
+            dmc_hle_log("BINK", "BinkOpen(BINKFROMMEMORY @ 0x%08X, ret=0x%08X) skipped (skip_startup_logos=1)",
+                        name_va, caller);
+            hle_ret_stdcall(c, 2, 0u);
+            return;
+        }
     }
     if (flags & 0x00800000u /* BINKFILEHANDLE */) {
         dmc_hle_log("BINK", "BinkOpen unsupported BINKFILEHANDLE flags=0x%08X", flags);

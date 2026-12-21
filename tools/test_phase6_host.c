@@ -1102,6 +1102,101 @@ static void test_steam_offline_leaderboards(CPU *c) {
     guest_free(mem);
 }
 
+static void test_v0_7_13_regressions(CPU *c) {
+    printf("\n--- Test 6.9: v0.7.13 Regressions (VFS Empty/Dir, Bink Memory Preview, Cross-SteamID Save, Languages) ---\n");
+    uint32_t fn_cfw  = dmc_hle_resolve_proc("kernel32.dll", "CreateFileW");
+    uint32_t fn_gfaw = dmc_hle_resolve_proc("kernel32.dll", "GetFileAttributesW");
+    uint32_t fn_bop  = dmc_hle_resolve_proc("binkw32.dll",  "_BinkOpen@8");
+    uint32_t fn_bcl  = dmc_hle_resolve_proc("binkw32.dll",  "_BinkClose@4");
+
+    uint32_t buf = guest_malloc(256u);
+    /* 1. VFS empty path & directory rejection */
+    dmc_utf8_to_guest_wstr("", buf, 64u);
+    uint32_t cf_empty_args[7] = { buf, 0x80000000u, 1u, 0u, 3u, 0x80u, 0u };
+    uint32_t h_empty = call_stdcall(c, fn_cfw, cf_empty_args, 7u);
+    uint32_t a_empty = call_stdcall(c, fn_gfaw, &buf, 1u);
+    CHECK(h_empty == 0xFFFFFFFFu && a_empty == 0xFFFFFFFFu,
+          "VFS empty path rejected: CreateFileW('')=0x%X GetFileAttributesW('')=0x%X", h_empty, a_empty);
+
+    dmc_utf8_to_guest_wstr("..\\..\\DevilGame", buf, 64u);
+    uint32_t cf_dir_args[7] = { buf, 0x80000000u, 1u, 0u, 3u, 0x80u, 0u };
+    uint32_t h_dir = call_stdcall(c, fn_cfw, cf_dir_args, 7u);
+    uint32_t a_dir = call_stdcall(c, fn_gfaw, &buf, 1u);
+    CHECK(h_dir == 0xFFFFFFFFu && (a_dir & 0x10u) != 0u,
+          "VFS directory rejected by CreateFileW (0x%X) while GetFileAttributesW reports DIR (0x%X)", h_dir, a_dir);
+
+    /* 2. BinkOpen(BINKFROMMEMORY) skips ONLY startup logo callers when skip_startup_logos=1 */
+    FILE *bfp = fopen("DevilGame/Movies/AdvTut_Rage.bik", "rb");
+    CHECK(bfp != NULL, "Opened real skill/tutorial movie DevilGame/Movies/AdvTut_Rage.bik");
+    if (bfp) {
+        fseek(bfp, 0, SEEK_END);
+        long bsz = ftell(bfp);
+        fseek(bfp, 0, SEEK_SET);
+        uint32_t bik_va = guest_malloc((uint32_t)bsz + 16u);
+        (void)fread(guest_ptr(bik_va), 1, (size_t)bsz, bfp);
+        fclose(bfp);
+
+        dmc_bink_set_skip_startup_logos(1);
+        /* Caller 0x00596AEF (startup logo site #1) -> skipped */
+        uint32_t esp0 = c->esp;
+        push32(c, 0x04000000u); push32(c, bik_va); push32(c, 0x00596AEFu);
+        dispatch(c, fn_bop);
+        uint32_t r_skip1 = c->eax; c->esp = esp0;
+        /* Caller 0x00596B6F (startup logo site #2) -> skipped */
+        push32(c, 0x04000000u); push32(c, bik_va); push32(c, 0x00596B6Fu);
+        dispatch(c, fn_bop);
+        uint32_t r_skip2 = c->eax; c->esp = esp0;
+        /* In-game skill preview / texture caller (e.g. 0x0076BE90) -> MUST open! */
+        push32(c, 0x04000000u); push32(c, bik_va); push32(c, 0x0076BE90u);
+        dispatch(c, fn_bop);
+        uint32_t r_play = c->eax; c->esp = esp0;
+        if (r_play) { call_stdcall(c, fn_bcl, &r_play, 1u); }
+        dmc_bink_set_skip_startup_logos(0);
+        guest_free(bik_va);
+        CHECK(r_skip1 == 0u && r_skip2 == 0u && r_play != 0u,
+              "BinkOpen(BINKFROMMEMORY): startup sites skipped (0x%X/0x%X), in-game preview opens (0x%X)",
+              r_skip1, r_skip2, r_play);
+    }
+
+    /* 3. Cross-SteamID save validation support at 0x00E96F44 */
+    uint32_t user_va = call_steam_getter(c, "SteamUser");
+    uint32_t out_id_va = buf;
+    uint32_t fake_hdr_va = buf + 64u;
+    uint64_t foreign_id = 0x01100001DEADBEEFULL;
+    wr64(fake_hdr_va + 0x1Cu, foreign_id);
+
+    /* Normal call site -> default offline SteamID */
+    uint32_t u_vt = rd32(user_va);
+    uint32_t fn_gsid = rd32(u_vt + 8u);
+    uint32_t esp0 = c->esp;
+    c->ecx = user_va; c->edi = fake_hdr_va;
+    push32(c, out_id_va); push32(c, 0x00E96DFFu);
+    dispatch(c, fn_gsid);
+    uint64_t def_id = rd64(out_id_va); c->esp = esp0;
+
+    /* Save-load validation call site 0x00E96F44 -> echoes decrypted header SteamID */
+    c->ecx = user_va; c->edi = fake_hdr_va;
+    push32(c, out_id_va); push32(c, 0x00E96F44u);
+    dispatch(c, fn_gsid);
+    uint64_t imp_id = rd64(out_id_va); c->esp = esp0;
+    CHECK(def_id == 0x0110000100001234ULL && imp_id == foreign_id,
+          "ISteamUser::GetSteamID: default=0x%016llX, save-decrypt(0x00E96F44)=0x%016llX",
+          (unsigned long long)def_id, (unsigned long long)imp_id);
+
+    /* 4. Multi-language Steamworks reporting (Spanish + reset to English) */
+    uint32_t apps_va = call_steam_getter(c, "SteamApps");
+    dmc_steam_set_language("spanish");
+    uint32_t lang_es = call_thiscall(c, apps_va, 4u, NULL, 0u);
+    int es_ok = (lang_es != 0u && strcmp((const char *)guest_ptr(lang_es), "spanish") == 0);
+    dmc_steam_set_language("english");
+    uint32_t lang_en = call_thiscall(c, apps_va, 4u, NULL, 0u);
+    int en_ok = (lang_en != 0u && strcmp((const char *)guest_ptr(lang_en), "english") == 0);
+    CHECK(es_ok && en_ok,
+          "ISteamApps::GetCurrentGameLanguage dynamic switch: ES=%d EN=%d", es_ok, en_ok);
+
+    guest_free(buf);
+}
+
 int main(void) {
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
@@ -1141,6 +1236,7 @@ int main(void) {
     test_steam_all_interfaces_abi(&cpu);
     test_steam_callbacks_and_callresults(&cpu);
     test_steam_offline_leaderboards(&cpu);
+    test_v0_7_13_regressions(&cpu);
 
     dmc_hle_shutdown();
     dmc_teb_system_destroy();

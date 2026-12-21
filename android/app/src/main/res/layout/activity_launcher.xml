@@ -296,6 +296,15 @@
                         <TextView
                             style="@style/LauncherSectionTitle"
                             android:text="@string/section_options" />
+                        <LinearLayout
+                            style="@style/LauncherFieldRow">
+                            <TextView
+                                style="@style/LauncherFieldLabel"
+                                android:text="@string/label_language" />
+                            <Spinner
+                                android:id="@+id/spnGameLanguage"
+                                style="@style/LauncherSpinner" />
+                        </LinearLayout>
                         <CheckBox
                             android:id="@+id/chkSkipMovies"
                             android:layout_width="match_parent"
@@ -305,6 +314,24 @@
                             android:text="@string/chk_skip_movies"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp" />
+                        <CheckBox
+                            android:id="@+id/chkClassicXboxControls"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
+                            android:minHeight="40dp"
+                            android:text="@string/chk_classic_xbox"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="32dp"
+                            android:layout_marginTop="-4dp"
+                            android:layout_marginBottom="4dp"
+                            android:text="@string/chk_classic_xbox_hint"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10.5sp" />
                         <CheckBox
                             android:id="@+id/chkToggleStances"
                             android:layout_width="match_parent"
